@@ -9,6 +9,7 @@ const fullscreenButton = $('#viewer-fullscreen');
 const authDialog = $('#auth-dialog');
 const shareDialog = $('#share-dialog');
 const codeDialog = $('#code-dialog');
+const importDialog = $('#import-dialog');
 const deleteDialog = $('#delete-dialog');
 const fileInput = $('#file-input');
 const dropZone = $('#drop-zone');
@@ -170,6 +171,7 @@ function renderAccount() {
   $('#mcp-open').hidden = !username || !isWorkspace;
   $('#logout').disabled = uploading;
   $('#hero-upload').disabled = !sessionReady || uploading;
+  $('#open-import').disabled = !sessionReady || uploading;
   $('#pick-files').disabled = !sessionReady || uploading;
 }
 
@@ -423,6 +425,36 @@ $('#login').addEventListener('click', () => showAuth('login'));
 $('#register').addEventListener('click', () => showAuth('register'));
 $('#auth-switch').addEventListener('click', () => showAuth(authMode === 'login' ? 'register' : 'login'));
 $('#hero-upload').addEventListener('click', chooseFiles);
+$('#open-import').addEventListener('click', () => {
+  if (!username) return showAuth('login');
+  $('#import-form').reset();
+  setMessage($('#import-error'), '');
+  importDialog.showModal();
+  $('#import-url').focus();
+});
+$('#import-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (uploading) return;
+  uploading = true;
+  renderAccount();
+  const button = $('#import-submit');
+  button.disabled = true;
+  button.textContent = '正在转载…';
+  setMessage($('#import-error'), '');
+  try {
+    await api('/api/documents/import', { method: 'POST', json: { url: $('#import-url').value.trim() } });
+    importDialog.close();
+    toast('已转载到我的文档');
+    await refreshDocuments();
+  } catch (error) {
+    setMessage($('#import-error'), error.message);
+  } finally {
+    uploading = false;
+    renderAccount();
+    button.disabled = false;
+    button.textContent = '转载到我的文档';
+  }
+});
 $('#open-code').addEventListener('click', () => {
   $('#code-form').reset();
   setMessage($('#code-error'), '');

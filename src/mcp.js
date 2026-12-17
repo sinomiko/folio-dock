@@ -13,6 +13,11 @@ export const sharingOptions = {
   password: z.string().min(4).max(64).nullable().optional()
     .describe('Optional password recipients must enter. Null clears it. Omit to keep the current password when editing.'),
 };
+export const artifactImportOptions = z.object({
+  url: z.string().min(1).max(1800).describe('Public Claude Artifact link starting with https://claude.ai/artifact/.'),
+  share: z.boolean().default(false).describe('Create a Folio Dock share link. Defaults to private storage.'),
+  ...sharingOptions,
+});
 
 export async function handleMcp(request, parsedBody, services) {
   const server = new McpServer(
@@ -57,6 +62,12 @@ export async function handleMcp(request, parsedBody, services) {
       size: z.number().int().positive().optional().describe('Original size in bytes. Limits are 50 MiB, 1 MiB for Markdown, and 2 MiB for TXT.'),
     }),
   }, result(services.prepareUpload));
+
+  server.registerTool('import_artifact', {
+    description: 'Archive a public Claude Artifact in Folio Dock as a downloadable webpage snapshot. Share only when requested.',
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    inputSchema: artifactImportOptions,
+  }, result(services.importArtifact));
 
   server.registerTool('set_document_sharing', {
     description: 'Create or update a share link and code with an optional password and expiry. Disable to revoke both.',

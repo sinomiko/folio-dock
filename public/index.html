@@ -31,6 +31,7 @@
         <p class="hero-detail">为 AI 生成的网页、报告和笔记留一个可随时打开的链接。</p>
         <div class="hero-actions">
           <button id="hero-upload" class="button button-primary hero-button" type="button" disabled><span class="icon-upload" aria-hidden="true"></span> 上传文档</button>
+          <button id="open-import" class="button button-outline" type="button" disabled>转载链接</button>
           <button id="open-code" class="button button-outline" type="button">输入分享码</button>
         </div>
       </div>
@@ -212,6 +213,16 @@
         <button id="share-stop" class="button button-outline" type="button" hidden>关闭分享</button>
         <button id="share-toggle" class="button button-primary" type="submit">开启链接分享</button>
       </div>
+    </form>
+  </dialog>
+
+  <dialog id="import-dialog" class="dialog">
+    <div class="dialog-top"><h2>转载链接</h2><button class="close" data-close="import-dialog" aria-label="关闭" type="button">×</button></div>
+    <form id="import-form">
+      <label for="import-url">Claude Artifact 链接<input id="import-url" name="url" type="url" placeholder="https://claude.ai/artifact/…" maxlength="1800" required></label>
+      <p class="muted">公开 Artifact 将保存为私有网页快照。源站限制服务器读取时，可用本机 MCP 转载，或在 Claude 导出后上传。</p>
+      <p id="import-error" class="form-error" role="alert" hidden></p>
+      <button id="import-submit" class="button button-primary" type="submit">转载到我的文档</button>
     </form>
   </dialog>
 

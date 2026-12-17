@@ -63,7 +63,24 @@ Folio Dock 是一款可自建的文档上传、在线预览和分享工具。它
 | list_documents | 列出自己的文档、可用分享链接和分享码。 |
 | upload_document | 在工具参数中上传小文件，最多 4 MiB，且遵循格式上限。二进制文件使用 base64。share 默认关闭。 |
 | prepare_document_upload | 按文件名和可选字节数返回流式上传地址、HTTP 方法、请求头和文件大小上限。 |
+| import_artifact | 将公开 Claude Artifact 转存为网页快照，可选择同时创建分享链接。 |
 | set_document_sharing | 通过文档 ID 创建、修改或关闭分享，可设置 password 和 expires_in。 |
+
+### 转载 Claude Artifact
+
+在工作台点「转载链接」并粘贴公开的 `https://claude.ai/artifact/…` 链接。Folio Dock 将页面和源站提供的图片、样式等资源保存为可下载的 MHTML 快照，默认仅自己可见。快照反映转载时的内容，预览会禁用脚本。Claude 限制服务器读取时，可以用本机 MCP 从本机网络转载公开链接。需要在 Claude 登录才能访问的文档可在有导出权限时下载，再上传到 Folio Dock。
+
+远程 MCP 和本机 `folio-dock-local` 都可以调用 `import_artifact`。
+
+```json
+{
+  "url": "https://claude.ai/artifact/example",
+  "share": true,
+  "expires_in": 86400
+}
+```
+
+`share` 默认为 `false`。开启分享时可以设置 `password` 和 `expires_in`，工具会返回分享链接和分享码。
 
 ### 从本地路径上传并分享
 

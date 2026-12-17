@@ -33,7 +33,8 @@ async function* checkedChunks(body, format, length) {
       let done;
       try {
         ({ value: chunk, done } = await reader.read());
-      } catch {
+      } catch (error) {
+        if (error instanceof HttpError) throw error;
         throw new HttpError(400, '上传连接已中断。');
       }
       if (done) {

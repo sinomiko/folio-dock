@@ -1,6 +1,7 @@
 import MarkdownIt from 'markdown-it';
-import { handleMcp, maxInlineFile, maxMcpBody, mcpShareHeader, mcpUploadPath } from './mcp.js';
+import { handleMcp, artifactImportOptions, maxInlineFile, maxMcpBody, mcpShareHeader, mcpUploadPath } from './mcp.js';
 import { formats, formatForFilename } from './formats.js';
+import { prepareClaudeArtifact } from './claude-artifact.js';
 import { HttpError } from './http-error.js';
 import { streamUpload, uploadLength, validateUploadSignature } from './uploads.js';
 import { formatShareCode, normalizeShareCode } from '../public/share-code.js';
@@ -273,6 +274,26 @@ async function storeDocument(env, owner, name, format, bytes, shared, settings =
   validateUploadSignature(format, bytes);
   return storeFile(env, owner, name, format, bytes.length,
     async id => (await env.FILES.put(id, bytes)).size, shared, settings);
+}
+
+async function importArtifact(request, env, ctx, owner, input) {
+  const parsed = artifactImportOptions.safeParse(input);
+  if (!parsed.success) throw new HttpError(400, '请检查 Claude 链接、分享口令和有效期。');
+  const { url, share, ...settings } = parsed.data;
+  const operation = async () => {
+    const { filename, sourceUrl, stream } = await prepareClaudeArtifact(url, request.signal);
+    try {
+      const document = await storeFile(env, owner, filename, 'mhtml', 1,
+        id => streamUpload(env.FILES, id, stream, 'mhtml', null), share, settings);
+      const { share_token, ...metadata } = document;
+      return { ...metadata, source_url: sourceUrl, ...shareFields(new URL(request.url).origin, document) };
+    } finally {
+      if (!stream.locked) await stream.cancel().catch(() => {});
+    }
+  };
+  const stored = operation();
+  ctx.waitUntil(stored.catch(() => {}));
+  return stored;
 }
 
 async function requireActiveOwner(env, owner) {
@@ -568,6 +589,7 @@ async function mcp(request, env, url, ctx) {
         max_bytes: max,
       };
     },
+    importArtifact: input => importArtifact(request, env, ctx, user.user_id, input),
     async share({ document_id, ...settings }) {
       const result = await changeShare(env, user.user_id, document_id, settings);
       return { document_id, ...shareFields(url.origin, result) };
@@ -839,6 +861,9 @@ async function api(request, env, url, ctx) {
   if (!user) throw new HttpError(401, '请先登录。');
   if (pathname === '/api/mcp-token') return mcpToken(request, env, user.id);
   if (pathname.startsWith('/api/admin/')) return admin(request, env, url, user);
+  if (pathname === '/api/documents/import' && method === 'POST') {
+    return json({ document: await importArtifact(request, env, ctx, user.id, await readJson(request)) }, 201);
+  }
   if (pathname === '/api/documents') {
     if (method === 'GET') return json({ documents: await listDocuments(env, user.id) });
     if (method === 'POST') return json({ document: await storeStream(request, env, user.id, ctx) }, 201);
